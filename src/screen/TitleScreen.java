@@ -121,7 +121,7 @@ public class TitleScreen extends Screen {
 			} else {
 				MenuItem item = drawManager.menuItemAt(this,
 						inputManager.getMouseY());
-				if (item != null && item != this.selected) {
+				if (item != null && item.isEnabled() && item != this.selected) {
 					this.selected = item;
 					SoundManager.getInstance().playSfx(Sound.MENU_MOVE);
 				}
@@ -153,7 +153,7 @@ public class TitleScreen extends Screen {
 		if (inputManager.isMousePressed()) {
 			final MenuItem item = drawManager.menuItemAt(this,
 					inputManager.getMouseY());
-			if (item != null) {
+			if (item != null && item.isEnabled()) {
 				this.selected = item;
 				confirm();
 			}
