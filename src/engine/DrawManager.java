@@ -828,8 +828,8 @@ public final class DrawManager {
 		HudLayout hud = new HudLayout(screen.getWidth());
 		String value = Integer.toString(diamonds);
 		int half = hud.columnWidth() / 2;
-		int w = labelValueWidth("GEM", value, half);
-		drawLabelValue("GEM", value, Color.CYAN, hud.rightX(w),
+		int w = labelValueWidth("DIAMONS", value, half);
+		drawLabelValue("DIAMONDS", value, Color.CYAN, hud.rightX(w),
 				HudLayout.ROW2_BASELINE, half);
 	}
 
@@ -1554,7 +1554,7 @@ public final class DrawManager {
 	 * Draws the two choices of the cash-out screen side by side: the left
 	 * panel (orange) shows the diamonds earned this run and the SPACE key to
 	 * continue; the right panel (green) shows the saved diamonds and the ESC
-	 * key to cash out. Both gems turn and bounce together while the player
+	 * key to cash out. Both diamonds turn and bounce together while the player
 	 * decides. Diamonds are kept either way, so nothing here is "at risk".
 	 *
 	 * @param screen
@@ -1574,7 +1574,7 @@ public final class DrawManager {
 		final int top = screen.getHeight() / 5;
 		final int bottom = top + 300;
 
-		// Same turn and bounce for both gems.
+		// Same turn and bounce for both diamonds
 		double phase = (System.currentTimeMillis() % 1600L) / 1600.0
 				* 2 * Math.PI;
 		double turn = Math.max(0.15, Math.abs(Math.cos(phase)));
@@ -1599,7 +1599,7 @@ public final class DrawManager {
 
 	/**
 	 * Draws one panel of the cash-out screen: a framed box with a label on
-	 * its top border, a gem, the diamond amount, the action with its key
+	 * its top border, a diamonds, the diamond amount, the action with its key
 	 * badge and two short lines of explanation.
 	 */
 	private void drawChoicePanel(final int x, final int y, final int width,
@@ -1620,7 +1620,7 @@ public final class DrawManager {
 		backBufferGraphics.setColor(color);
 		drawCenteredAt(tab, small, centerX, y + 3);
 
-		drawGem(centerX, y + 52 - bounce, turn);
+		drawDiamonds(centerX, y + 52 - bounce, turn);
 
 		// Amount and its label.
 		backBufferGraphics.setColor(amountColor);
@@ -1653,16 +1653,16 @@ public final class DrawManager {
 	}
 
 	/**
-	 * Draws a small gem that "turns" by squeezing its width.
+	 * Draws a small diamond that "turns" by squeezing its width.
 	 *
 	 * @param centerX
-	 *            Horizontal center of the gem.
+	 *            Horizontal center of the diamonds.
 	 * @param centerY
-	 *            Vertical center of the gem.
+	 *            Vertical center of the diamonds.
 	 * @param turn
 	 *            Width scale, from 0.15 (edge on) to 1.0 (facing front).
 	 */
-	private void drawGem(final int centerX, final int centerY,
+	private void drawDiamonds(final int centerX, final int centerY,
 			final double turn) {
 		int halfWidth = Math.max(2, (int) Math.round(11 * turn));
 		int halfCrown = Math.max(1, (int) Math.round(6 * turn));
