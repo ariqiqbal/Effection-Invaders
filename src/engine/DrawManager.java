@@ -746,32 +746,48 @@ public final class DrawManager {
 		return labelW + HudLayout.LABEL_GAP + TextFit.width(valueFont, value);
 	}
 
+		/** Horizontal space reserved per life icon. */
+	private static final int LIVES_ICON_SPACING = 30;
+	/** Top Y of the life icons. */
+	private static final int LIVES_ICON_Y = 10;
+
 	/**
-	 * Draws number of remaining lives on screen.
+	 * Draws the remaining lives in the left HUD column: a small "LIVES"
+	 * label followed by one ship icon per life. When there are more lives
+	 * than icons fit in the column, one icon and "x N" are drawn instead,
+	 * so the HUD never shows fewer ships than lives.
 	 *
 	 * @param screen
 	 *            Screen to draw on.
 	 * @param lives
 	 *            Current lives.
 	 */
-	/** Horizontal space reserved for the "LIVES" label. */
-	private static final int LIVES_LABEL_WIDTH = 46;
-	/** Horizontal space reserved per life icon. */
-	private static final int LIVES_ICON_SPACING = 35;
-
 	public void drawLives(final Screen screen, final int lives) {
-
 		HudLayout hud = new HudLayout(screen.getWidth());
 		int x = hud.leftX();
-		x += drawLabelValue("LIVES", Integer.toString(lives), Color.WHITE,
-				x, HudLayout.ROW1_BASELINE, hud.columnWidth());
 
-		int maxIcons = Math.max(0, (hud.columnEnd(0) - x - 6) / LIVES_ICON_SPACING);
-		Ship dummyShip = new Ship(0, 0, Core.getSelectedShipType());
-		for (int i = 0; i < Math.min(lives, maxIcons); i++) {
-			drawEntity(dummyShip, x + 6 + LIVES_ICON_SPACING * i, 10);
+		Font labelFont = UiFont.HUD_LABEL.font();
+		backBufferGraphics.setFont(labelFont);
+		backBufferGraphics.setColor(Color.GRAY);
+		backBufferGraphics.drawString("LIVES", x, HudLayout.ROW1_BASELINE);
+		x += TextFit.width(labelFont, "LIVES") + HudLayout.LABEL_GAP;
+
+		Ship icon = new Ship(0, 0, Core.getSelectedShipType());
+		int maxIcons = Math.max(1, (hud.columnEnd(0) - x) / LIVES_ICON_SPACING);
+		if (lives <= maxIcons) {
+			for (int i = 0; i < lives; i++)
+				drawEntity(icon, x + LIVES_ICON_SPACING * i, LIVES_ICON_Y);
+			return;
 		}
-    }
+
+		drawEntity(icon, x, LIVES_ICON_Y);
+		String count = "x" + lives;
+		int countX = x + icon.getWidth() + HudLayout.LABEL_GAP;
+		backBufferGraphics.setFont(TextFit.shrinkToFit(UiFont.HUD.font(), count,
+				hud.columnEnd(0) - countX));
+		backBufferGraphics.setColor(Color.WHITE);
+		backBufferGraphics.drawString(count, countX, HudLayout.ROW1_BASELINE);
+	}
 
 	/**
 	 * Draws the current wave/level number on screen, top-centre, so the
