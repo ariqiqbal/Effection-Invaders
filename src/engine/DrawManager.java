@@ -9,6 +9,7 @@ import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -561,6 +562,24 @@ public final class DrawManager {
 		backBufferGraphics.drawString(balanceString, startX + iconSize
 				+ iconTextGap, positionY);
 	}
+	/** in-game coin balance, row 2, left half of the right column. */
+	public void drawHudCoins(final Screen screen, final int coins) {
+		final int iconSize = 10;
+		final int iconTextGap = 4;
+		HudLayout hud = new HudLayout(screen.getWidth());
+		int x = hud.columnStart(2);
+		int y = HudLayout.ROW2_BASELINE;
+		int maxTextWidth = hud.columnWidth() / 2 - iconSize - iconTextGap;
+
+		String value = Integer.toString(coins);
+		Font font = TextFit.shrinkToFit(UiFont.HUD.font(), value, maxTextWidth);
+
+		backBufferGraphics.setColor(Color.YELLOW);
+		backBufferGraphics.fillOval(x, y - iconSize + 1, iconSize, iconSize);
+		backBufferGraphics.setFont(font);
+		backBufferGraphics.setColor(Color.WHITE);
+		backBufferGraphics.drawString(value, x + iconSize + iconTextGap, y);
+	}
 
 	/**
 	 * Draws a diamond balance as a small diamond icon followed by the
@@ -686,52 +705,89 @@ public final class DrawManager {
 	 *            Current score.
 	 */
 	public void drawScore(final Screen screen, final int score) {
-		int textY = 25;
 
-		backBufferGraphics.setFont(fontRegular);
-		String label = "SCORE";
-		String scoreString = Integer.toString(score);
+		HudLayout hud = new HudLayout(screen.getWidth());
+		String value = String.format("%05d", score); 
+		int w = labelValueWidth("SCORE", value, hud.columnWidth());
+		drawLabelValue("SCORE", value, Color.GREEN, hud.rightX(w),
+				HudLayout.ROW1_BASELINE, hud.columnWidth());
+	}
+	/** HUD bar colours. */
+	private static final Color HUD_BG = new Color(0, 0, 0, 170);
+	private static final Color HUD_LINE = new Color(0, 255, 90, 120);
 
-		int scoreWidth = fontRegularMetrics.stringWidth(scoreString);
-		int labelWidth = fontRegularMetrics.stringWidth(label);
-		int scoreX = screen.getWidth() - SCORE_ZONE_MARGIN - scoreWidth;
-		int labelX = scoreX - SCORE_LABEL_GAP - labelWidth;
-
-		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString(label, labelX, textY);
-
-		backBufferGraphics.setColor(Color.GREEN);
-		backBufferGraphics.drawString(scoreString, scoreX, textY);
+	/** dark bar + separator behind the HUD. */
+	public void drawHudBackground(final Screen screen) {
+		backBufferGraphics.setColor(HUD_BG);
+		backBufferGraphics.fillRect(0, 0, screen.getWidth(), HudLayout.SEPARATOR_Y);
 	}
 
+    /** small grey label + fitted value. Returns the width used. */
+	private int drawLabelValue(final String label, final String value, final Color valueColour,
+                               final int x, final int y, final int maxWidth) {
+		Font labelFont = UiFont.HUD_LABEL.font();
+		int labelW = TextFit.width(labelFont, label);
+		Font valueFont = TextFit.shrinkToFit(UiFont.HUD.font(), value,
+            maxWidth - labelW - HudLayout.LABEL_GAP);
+		backBufferGraphics.setFont(labelFont);
+		backBufferGraphics.setColor(Color.GRAY);
+		backBufferGraphics.drawString(label, x, y);
+		backBufferGraphics.setFont(valueFont);
+		backBufferGraphics.setColor(valueColour);
+		backBufferGraphics.drawString(value, x + labelW + HudLayout.LABEL_GAP, y);
+		return labelW + HudLayout.LABEL_GAP + TextFit.width(valueFont, value);
+	}
+
+    /** width drawLabelValue will use (for right/centre alignment). */
+	private int labelValueWidth(final String label, final String value, final int maxWidth) {
+		int labelW = TextFit.width(UiFont.HUD_LABEL.font(), label);
+		Font valueFont = TextFit.shrinkToFit(UiFont.HUD.font(), value,
+				maxWidth - labelW - HudLayout.LABEL_GAP);
+		return labelW + HudLayout.LABEL_GAP + TextFit.width(valueFont, value);
+	}
+
+		/** Horizontal space reserved per life icon. */
+	private static final int LIVES_ICON_SPACING = 30;
+	/** Top Y of the life icons. */
+	private static final int LIVES_ICON_Y = 10;
+
 	/**
-	 * Draws number of remaining lives on screen.
+	 * Draws the remaining lives in the left HUD column: a small "LIVES"
+	 * label followed by one ship icon per life. When there are more lives
+	 * than icons fit in the column, one icon and "x N" are drawn instead,
+	 * so the HUD never shows fewer ships than lives.
 	 *
 	 * @param screen
 	 *            Screen to draw on.
 	 * @param lives
 	 *            Current lives.
 	 */
-	/** Horizontal space reserved for the "LIVES" label. */
-	private static final int LIVES_LABEL_WIDTH = 46;
-	/** Horizontal space reserved per life icon. */
-	private static final int LIVES_ICON_SPACING = 35;
-
 	public void drawLives(final Screen screen, final int lives) {
-		backBufferGraphics.setFont(fontRegular);
+		HudLayout hud = new HudLayout(screen.getWidth());
+		int x = hud.leftX();
+
+		Font labelFont = UiFont.HUD_LABEL.font();
+		backBufferGraphics.setFont(labelFont);
+		backBufferGraphics.setColor(Color.GRAY);
+		backBufferGraphics.drawString("LIVES", x, HudLayout.ROW1_BASELINE);
+		x += TextFit.width(labelFont, "LIVES") + HudLayout.LABEL_GAP;
+
+		Ship icon = new Ship(0, 0, Core.getSelectedShipType());
+		int maxIcons = Math.max(1, (hud.columnEnd(0) - x) / LIVES_ICON_SPACING);
+		if (lives <= maxIcons) {
+			for (int i = 0; i < lives; i++)
+				drawEntity(icon, x + LIVES_ICON_SPACING * i, LIVES_ICON_Y);
+			return;
+		}
+
+		drawEntity(icon, x, LIVES_ICON_Y);
+		String count = "x" + lives;
+		int countX = x + icon.getWidth() + HudLayout.LABEL_GAP;
+		backBufferGraphics.setFont(TextFit.shrinkToFit(UiFont.HUD.font(), count,
+				hud.columnEnd(0) - countX));
 		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString("LIVES", 20, 25);
-
-		Ship dummyShip = new Ship(0, 0, Core.getSelectedShipType());
-		for (int i = 0; i < lives; i++)
-			drawEntity(dummyShip, 20 + LIVES_LABEL_WIDTH
-					+ LIVES_ICON_SPACING * i, 10);
+		backBufferGraphics.drawString(count, countX, HudLayout.ROW1_BASELINE);
 	}
-
-	/** Baseline Y of the top-centre level indicator, kept off y=25 so it
-	 * doesn't collide with the Currency team's coin balance, which is
-	 * also centred there. */
-	private static final int LEVEL_INDICATOR_Y = 14;
 
 	/**
 	 * Draws the current wave/level number on screen, top-centre, so the
@@ -743,21 +799,11 @@ public final class DrawManager {
 	 *            Current game level.
 	 */
 	public void drawLevel(final Screen screen, final int level) {
-		String label = "LEVEL";
-		String valueString = Integer.toString(level);
-
-		backBufferGraphics.setFont(fontRegular);
-		int labelWidth = fontRegularMetrics.stringWidth(label);
-		int valueWidth = fontRegularMetrics.stringWidth(valueString);
-		int gap = 6;
-		int totalWidth = labelWidth + gap + valueWidth;
-		int labelX = (screen.getWidth() - totalWidth) / 2;
-		int valueX = labelX + labelWidth + gap;
-
-		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString(label, labelX, LEVEL_INDICATOR_Y);
-		backBufferGraphics.setColor(Color.GREEN);
-		backBufferGraphics.drawString(valueString, valueX, LEVEL_INDICATOR_Y);
+		HudLayout hud = new HudLayout(screen.getWidth());
+		String value = Integer.toString(level);
+		int w = labelValueWidth("LEVEL", value, hud.columnWidth());
+		drawLabelValue("LEVEL", value, Color.GREEN, hud.centreX(w),
+				HudLayout.ROW1_BASELINE, hud.columnWidth());
 	}
 	/** Y offset of the diamond counter below the score line. */
 	private static final int DIAMONDS_Y_OFFSET = 11;
@@ -779,22 +825,12 @@ public final class DrawManager {
 	 *            Current diamond balance to display.
 	 */
 	public void drawDiamonds(final Screen screen, final int diamonds) {
-		String valueString = Integer.toString(diamonds);
-		int textY = 25 + DIAMONDS_Y_OFFSET;
-		int startX = screen.getWidth() - 60;
-		int iconTop = textY - DIAMOND_ICON_SIZE + 1;
-
-		int[] xPoints = { startX + DIAMOND_ICON_SIZE / 2, startX + DIAMOND_ICON_SIZE,
-				startX + DIAMOND_ICON_SIZE / 2, startX };
-		int[] yPoints = { iconTop, iconTop + DIAMOND_ICON_SIZE / 2,
-				iconTop + DIAMOND_ICON_SIZE, iconTop + DIAMOND_ICON_SIZE / 2 };
-
-		backBufferGraphics.setColor(Color.CYAN);
-		backBufferGraphics.fillPolygon(xPoints, yPoints, 4);
-		backBufferGraphics.setFont(fontRegular);
-		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString(valueString, startX + DIAMOND_ICON_SIZE
-				+ DIAMOND_ICON_GAP, textY);
+		HudLayout hud = new HudLayout(screen.getWidth());
+		String value = Integer.toString(diamonds);
+		int half = hud.columnWidth() / 2;
+		int w = labelValueWidth("DIAMONS", value, half);
+		drawLabelValue("DIAMONDS", value, Color.CYAN, hud.rightX(w),
+				HudLayout.ROW2_BASELINE, half);
 	}
 
 	/** Number of segments in a pause menu volume bar. */
@@ -978,23 +1014,38 @@ public final class DrawManager {
 	 * @param selected
 	 *            Item the cursor is on.
 	 */
-	public void drawMenu(final Screen screen, final MenuItem selected) {
-		for (MenuItem item : MenuItem.values()) {
-			int baseline = menuItemBaseline(screen, item.ordinal());
+	private static final Color MENU_BAR = new Color(0, 160, 60, 110);
+	private static final Color MENU_BAR_EDGE = new Color(0, 255, 90, 200);
 
+	public void drawMenu(final Screen screen, final MenuItem selected) {
+		
+		MenuItem[] items = MenuItem.values();
+		FontMetrics fm = backBufferGraphics.getFontMetrics(UiFont.MENU_SELECTED.font());
+
+		int widest = 0;
+		for (MenuItem item : items) {
+			widest = Math.max(widest, fm.stringWidth(item.getTitle()));
+		}
+		
+		for (int i = 0; i < items.length; i++) {
+			MenuItem item = items[i];
+			int y = menuItemBaseline(screen, i);   // same call as the old drawMenu
+			
 			if (item == selected) {
-				String text = "> " + item.getTitle() + " <";
-				backBufferGraphics.setColor(Color.GREEN);
-				backBufferGraphics.setFont(fontSelected);
-				backBufferGraphics.drawString(text, screen.getWidth() / 2
-						- fontSelectedMetrics.stringWidth(text) / 2, baseline);
-			} else {
-				if (!item.isEnabled())
-					backBufferGraphics.setColor(Color.DARK_GRAY);
-				else
-					backBufferGraphics.setColor(Color.WHITE);
-				drawCenteredRegularString(screen, item.getTitle(), baseline);
+				Rectangle bar = MenuLayout.highlight(screen.getWidth(), y, widest,
+                    fm.getAscent(), fm.getHeight());
+            backBufferGraphics.setColor(MENU_BAR);
+            backBufferGraphics.fillRect(bar.x, bar.y, bar.width, bar.height);
+            backBufferGraphics.setColor(MENU_BAR_EDGE);
+            backBufferGraphics.drawRect(bar.x, bar.y, bar.width - 1, bar.height - 1);
 			}
+			
+			UiFont role = item == selected ? UiFont.MENU_SELECTED : UiFont.MENU;
+			Color colour = !item.isEnabled() ? Color.DARK_GRAY : item == selected ? Color.GREEN : Color.WHITE;
+			backBufferGraphics.setFont(role.font());
+			backBufferGraphics.setColor(colour);
+			int w = backBufferGraphics.getFontMetrics().stringWidth(item.getTitle());
+			backBufferGraphics.drawString(item.getTitle(), (screen.getWidth() - w) / 2, y);
 		}
 	}
 
@@ -1058,7 +1109,12 @@ public final class DrawManager {
 	 * @return Baseline of the item's text.
 	 */
 	private int menuItemBaseline(final Screen screen, final int index) {
-		return screen.getHeight() / 2 + menuItemSpacing() * (index + 2);
+		int rows = MenuItem.values().length;
+		int lineHeight = fontRegularMetrics.getHeight();
+		int top = screen.getHeight() / 3 + lineHeight;     // just under the title
+		int bottom = screen.getHeight() - lineHeight * 3;  // just above the key hints
+		int spacing = Math.min(MenuLayout.spacing(lineHeight), (bottom - top) / rows);
+		return top + spacing * (index + 1);
 	}
 
 	/**
@@ -1067,7 +1123,7 @@ public final class DrawManager {
 	 * @return Spacing, in pixels.
 	 */
 	private int menuItemSpacing() {
-		return fontRegularMetrics.getHeight() * 5 / 4;
+		return MenuLayout.spacing(fontRegularMetrics.getHeight());
 	}
 
 	/**
@@ -1079,21 +1135,27 @@ public final class DrawManager {
 	 * @param hints
 	 *            Keys to show, already worded for the current state.
 	 */
+	/** grey key hints at the bottom. Long lines wrap at " | ", "\n" forces a break. */
 	public void drawKeyHints(final Screen screen, final String hints) {
-		Font hintFont = fontRegular;
-		FontMetrics metrics = fontRegularMetrics;
 		int maxWidth = screen.getWidth() - 20;
-		int textWidth = metrics.stringWidth(hints);
-		if (textWidth > maxWidth) {
-			hintFont = fontRegular.deriveFont(
-					fontRegular.getSize2D() * maxWidth / textWidth);
-			metrics = backBufferGraphics.getFontMetrics(hintFont);
+		Font base = UiFont.HINT.font();
+
+		java.util.List<String> lines = new java.util.ArrayList<String>();
+		for (String line : hints.split("\n")) {
+			lines.addAll(TextFit.wrap(base, line, maxWidth, " | "));
 		}
-		backBufferGraphics.setFont(hintFont);
+
+		int lineHeight = TextFit.metrics(base).getHeight() + 2;
+		int y = screen.getHeight() - lineHeight;          // last line at the bottom
 		backBufferGraphics.setColor(Color.GRAY);
-		backBufferGraphics.drawString(hints,
-				(screen.getWidth() - metrics.stringWidth(hints)) / 2,
-				screen.getHeight() - fontRegularMetrics.getHeight() * 2);
+		for (int i = lines.size() - 1; i >= 0; i--) {     // draw bottom-up
+			String line = lines.get(i);
+			Font f = TextFit.shrinkToFit(base, line, maxWidth);
+			backBufferGraphics.setFont(f);
+			int w = backBufferGraphics.getFontMetrics().stringWidth(line);
+			backBufferGraphics.drawString(line, (screen.getWidth() - w) / 2, y);
+			y -= lineHeight;
+		}
 	}
 
 	/**
@@ -1492,7 +1554,7 @@ public final class DrawManager {
 	 * Draws the two choices of the cash-out screen side by side: the left
 	 * panel (orange) shows the diamonds earned this run and the SPACE key to
 	 * continue; the right panel (green) shows the saved diamonds and the ESC
-	 * key to cash out. Both gems turn and bounce together while the player
+	 * key to cash out. Both diamonds turn and bounce together while the player
 	 * decides. Diamonds are kept either way, so nothing here is "at risk".
 	 *
 	 * @param screen
@@ -1512,7 +1574,7 @@ public final class DrawManager {
 		final int top = screen.getHeight() / 5;
 		final int bottom = top + 300;
 
-		// Same turn and bounce for both gems.
+		// Same turn and bounce for both diamonds
 		double phase = (System.currentTimeMillis() % 1600L) / 1600.0
 				* 2 * Math.PI;
 		double turn = Math.max(0.15, Math.abs(Math.cos(phase)));
@@ -1537,7 +1599,7 @@ public final class DrawManager {
 
 	/**
 	 * Draws one panel of the cash-out screen: a framed box with a label on
-	 * its top border, a gem, the diamond amount, the action with its key
+	 * its top border, a diamonds, the diamond amount, the action with its key
 	 * badge and two short lines of explanation.
 	 */
 	private void drawChoicePanel(final int x, final int y, final int width,
@@ -1558,7 +1620,7 @@ public final class DrawManager {
 		backBufferGraphics.setColor(color);
 		drawCenteredAt(tab, small, centerX, y + 3);
 
-		drawGem(centerX, y + 52 - bounce, turn);
+		drawDiamonds(centerX, y + 52 - bounce, turn);
 
 		// Amount and its label.
 		backBufferGraphics.setColor(amountColor);
@@ -1591,16 +1653,16 @@ public final class DrawManager {
 	}
 
 	/**
-	 * Draws a small gem that "turns" by squeezing its width.
+	 * Draws a small diamond that "turns" by squeezing its width.
 	 *
 	 * @param centerX
-	 *            Horizontal center of the gem.
+	 *            Horizontal center of the diamonds.
 	 * @param centerY
-	 *            Vertical center of the gem.
+	 *            Vertical center of the diamonds.
 	 * @param turn
 	 *            Width scale, from 0.15 (edge on) to 1.0 (facing front).
 	 */
-	private void drawGem(final int centerX, final int centerY,
+	private void drawDiamonds(final int centerX, final int centerY,
 			final double turn) {
 		int halfWidth = Math.max(2, (int) Math.round(11 * turn));
 		int halfCrown = Math.max(1, (int) Math.round(6 * turn));
