@@ -181,6 +181,12 @@ public final class ItemSystem {
         return item != null && item.activationMode == ActivationMode.EQUIPPED ? item : null;
     }
 
+    /** Forgets the loaded equipment, so it is read again for the active player profile (WBS 3.9). */
+    public static void reloadEquipment() {
+        ownedEquipment = null;
+        equippedId = null;
+    }
+
     /** Reads owned/equipped items once. A missing or broken file means nothing is owned. */
     private static void loadEquipment() {
         if (ownedEquipment != null) return;

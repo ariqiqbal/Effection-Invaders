@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 import engine.DrawManager.SpriteType;
@@ -419,44 +420,122 @@ public final class FileManager {
 	}
 
 	/**
-	 * Loads the player's profile name from the player section of the save
-	 * file. AUTHORED BY: VFX TEAM (Effection)
+	 * Loads the name of the active player profile (WBS 3.9).
+	 * AUTHORED BY: VFX TEAM (Effection)
 	 *
-	 * @return Saved name, or null when no profile has been created yet.
+	 * @return Active profile name, or null when no profile exists yet.
 	 */
-	public String loadPlayerName() {
-		String name = loadSection("player").getProperty("name", "").trim();
-		return name.isEmpty() ? null : name;
+	public synchronized String loadPlayerName() {
+		Properties all = readProfiles();
+		String id = all == null ? null : PlayerProfiles.activeId(all);
+		return id == null ? null : PlayerProfiles.name(all, id);
 	}
 
 	/**
-	 * Saves the player's profile name to the player section of the save
-	 * file. AUTHORED BY: VFX TEAM (Effection)
+	 * Creates the first player profile on first launch (WBS 3.5.7).
+	 * AUTHORED BY: VFX TEAM (Effection)
 	 *
 	 * @param name
 	 *            Name to save.
 	 * @return false when the save file couldn't be written.
 	 */
 	public boolean savePlayerName(final String name) {
-		Properties values = new Properties();
-		values.setProperty("name", name);
 		logger.info("Saving player name.");
-		return saveSection("player", values);
+		return createProfile(name);
+	}
+
+	/**
+	 * Every key of the save file, for the profile screen to read the
+	 * profile list with {@link PlayerProfiles} (WBS 3.9).
+	 *
+	 * @return The keys, or empty when the file can't be read.
+	 */
+	public synchronized Properties loadProfiles() {
+		Properties all = readProfiles();
+		return all == null ? new Properties() : all;
+	}
+
+	/**
+	 * @param name Name of the new profile.
+	 * @return false when the name breaks a rule, the list is full or the
+	 *         file couldn't be written.
+	 */
+	public boolean createProfile(final String name) {
+		return updateProfiles(all -> PlayerProfiles.create(all, name) != null);
+	}
+
+	/**
+	 * @param id   Profile to rename.
+	 * @param name New name.
+	 * @return false when the name breaks a rule or the file couldn't be
+	 *         written.
+	 */
+	public boolean renameProfile(final String id, final String name) {
+		return updateProfiles(all -> PlayerProfiles.rename(all, id, name)
+				== PlayerProfiles.NameCheck.OK);
+	}
+
+	/**
+	 * @param id Profile to delete, with all its data.
+	 * @return false when the profile is active or the last one, or the file
+	 *         couldn't be written.
+	 */
+	public boolean deleteProfile(final String id) {
+		return updateProfiles(all -> PlayerProfiles.delete(all, id));
+	}
+
+	/**
+	 * Makes a profile active. Call Core.reloadProfileData() after it.
+	 *
+	 * @param id Profile to play as.
+	 * @return false when the ID is unknown or the file couldn't be written.
+	 */
+	public boolean switchProfile(final String id) {
+		return updateProfiles(all -> PlayerProfiles.setActive(all, id));
+	}
+
+	/**
+	 * Reads the save file, changes the profile keys and writes it back.
+	 *
+	 * @param change Change to apply; returns false to write nothing.
+	 * @return True if the change was applied and written.
+	 */
+	private synchronized boolean updateProfiles(
+			final Predicate<Properties> change) {
+		Properties all = readProfiles();
+		return all != null && change.test(all) && writeSaveFile(all);
+	}
+
+	/**
+	 * Reads the save file and turns an old single-name save into profile
+	 * p1 the first time (WBS 3.9).
+	 *
+	 * @return Every saved key, or null when the file can't be read.
+	 */
+	private Properties readProfiles() {
+		Properties all = readSaveFile();
+		if (all != null && PlayerProfiles.migrate(all)) {
+			logger.info("Moved the saved progress to profile p1.");
+			if (!writeSaveFile(all))
+				logger.warning("Couldn't save the profile migration.");
+		}
+		return all;
 	}
 
 	/**
 	 * Reads one section of the save file. Never throws: a missing or
-	 * unreadable file reads as an empty section.
+	 * unreadable file reads as an empty section. Per-profile sections
+	 * (shop, currency, ...) are read from the active profile (WBS 3.9).
 	 *
 	 * @param section Section name, e.g. "shop".
 	 * @return The section's keys without the "section." prefix.
 	 */
 	public synchronized Properties loadSection(final String section) {
 		Properties values = new Properties();
-		Properties all = readSaveFile();
+		Properties all = readProfiles();
 		if (all == null)
 			return values;
-		String prefix = section + ".";
+		String prefix = PlayerProfiles.sectionKey(all, section) + ".";
 		for (String key : all.stringPropertyNames())
 			if (key.startsWith(prefix))
 				values.setProperty(key.substring(prefix.length()),
@@ -474,10 +553,10 @@ public final class FileManager {
 	 */
 	public synchronized boolean saveSection(final String section,
 			final Properties values) {
-		Properties all = readSaveFile();
+		Properties all = readProfiles();
 		if (all == null)
 			return false;
-		String prefix = section + ".";
+		String prefix = PlayerProfiles.sectionKey(all, section) + ".";
 		for (String key : all.stringPropertyNames())
 			if (key.startsWith(prefix))
 				all.remove(key);

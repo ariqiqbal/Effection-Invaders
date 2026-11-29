@@ -11,9 +11,11 @@ import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
 
 import engine.achievement.AchievementManager;
+import engine.currency.CurrencyManager;
 import engine.currency.DiamondManager;
 import engine.currency.PurchaseManager;
 import entity.Ship;
+import item.ItemSystem;
 import screen.AchievementsScreen;
 import screen.CashOutScreen;
 import screen.GameScreen;
@@ -394,6 +396,20 @@ public final class Core {
 	 */
 	public static FileManager getFileManager() {
 		return FileManager.getInstance();
+	}
+
+	/**
+	 * Reloads everything that keeps saved data in memory, after the player
+	 * switches profile (WBS 3.9). AUTHORED BY: VFX TEAM (Effection)
+	 */
+	public static void reloadProfileData() {
+		achievementManager = null;
+		CurrencyManager.reload();
+		DiamondManager.reload();
+		PurchaseManager.reload();
+		ItemSystem.reloadEquipment();
+		LOGGER.info("Loaded player profile " + getFileManager().loadPlayerName()
+				+ ".");
 	}
 
 	/**

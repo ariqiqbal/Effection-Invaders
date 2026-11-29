@@ -49,6 +49,14 @@ public final class CurrencyManager {
 	}
 
 	/**
+	 * Forgets the loaded balance, so the next getInstance() reads the
+	 * active player profile (WBS 3.9).
+	 */
+	public static void reload() {
+		instance = null;
+	}
+
+	/**
 	 * Adds coins to the current balance, e.g. when the player collects a
 	 * dropped coin or another system (achievements, challenges) rewards
 	 * them, and immediately persists the new balance. The balance is
