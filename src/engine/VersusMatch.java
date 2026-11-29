@@ -9,6 +9,8 @@ package engine;
  * - Each kill scores for the player whose bullet made it.
  * - Each player has {@link #START_LIVES} lives; a player with 0 lives is out.
  * - The match ends when the wave is cleared or both players are out.
+ *  Higher score wins; equal scores go to the player with more lives
+ *   left; still equal is a draw.
  */
 public final class VersusMatch {
 
@@ -18,6 +20,29 @@ public final class VersusMatch {
     public static final int P2 = 2;
     /** Lives each player starts with. */
     public static final int START_LIVES = 3;
+
+    /** how a match ended. */
+    public enum Result {
+        /** Player 1 won. */
+        P1_WINS("P1 WINS"),
+        /** Player 2 won. */
+        P2_WINS("P2 WINS"),
+        /** Same score and same lives. */
+        DRAW("DRAW");
+
+        /** Text for the results screen. */
+        private final String text;
+
+        /** @param text text for the results screen */
+        Result(final String text) {
+            this.text = text;
+        }
+
+        /** @return text for the results screen, e.g. "P1 WINS" */
+        public String getText() {
+            return this.text;
+        }
+    }
 
     /** Score per player, index 0 = P1, 1 = P2. */
     private final int[] score = new int[2];
@@ -141,5 +166,24 @@ public final class VersusMatch {
         if (!isPlayer(player)) {
             throw new IllegalArgumentException("Player must be 1 or 2, got " + player);
         }
+    }
+
+    /**
+     * decides the winner. Higher score wins; equal scores go
+     * to the player with more lives left; otherwise it is a draw.
+     *
+     * @return P1_WINS, P2_WINS or DRAW
+     */
+    public Result result() {
+        int byScore = Integer.compare(this.score[0], this.score[1]);
+        int decider = byScore != 0 ? byScore
+                : Integer.compare(this.lives[0], this.lives[1]);
+        if (decider > 0) {
+            return Result.P1_WINS;
+        }
+        if (decider < 0) {
+            return Result.P2_WINS;
+        }
+        return Result.DRAW;
     }
 }
