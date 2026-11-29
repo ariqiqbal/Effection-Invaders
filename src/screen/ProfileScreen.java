@@ -31,7 +31,8 @@ public class ProfileScreen extends Screen {
 	private static final long MESSAGE_MS = 2000;
 	/** Keys read as single presses. */
 	private static final int[] KEYS = { KeyEvent.VK_UP, KeyEvent.VK_DOWN,
-			KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_R,
+			KeyEvent.VK_ENTER, KeyEvent.VK_SPACE, KeyEvent.VK_ESCAPE,
+			KeyEvent.VK_R,
 			KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE, KeyEvent.VK_Y,
 			KeyEvent.VK_N };
 
@@ -146,7 +147,10 @@ public class ProfileScreen extends Screen {
 		draw();
 	}
 
-	/** Moves the selection, or opens the action of a key. */
+	/**
+	 * Moves the selection, or opens the action of a key. Space or Enter
+	 * chooses a row, the same as on the main menu.
+	 */
 	private void updateList() {
 		int rows = rowCount();
 		if (pressed(KeyEvent.VK_UP))
@@ -156,7 +160,7 @@ public class ProfileScreen extends Screen {
 		boolean onNew = this.selected >= this.ids.size();
 		if (pressed(KeyEvent.VK_ESCAPE))
 			this.isRunning = false;
-		else if (pressed(KeyEvent.VK_ENTER))
+		else if (pressed(KeyEvent.VK_ENTER) || pressed(KeyEvent.VK_SPACE))
 			chooseRow(onNew);
 		else if (!onNew && pressed(KeyEvent.VK_R))
 			openInput(this.ids.get(this.selected));
@@ -360,7 +364,7 @@ public class ProfileScreen extends Screen {
 		drawManager.drawScreenTitle(this, "Profiles");
 		if (this.mode == Mode.LIST) {
 			drawList();
-			drawManager.drawKeyHints(this, "up/down select | enter play as"
+			drawManager.drawKeyHints(this, "up/down select | space/enter choose"
 					+ " | r rename | del delete | esc back");
 		} else if (this.mode == Mode.INPUT) {
 			String title = this.editingId == null ? "NEW PROFILE"
