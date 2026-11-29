@@ -745,6 +745,53 @@ public final class DrawManager {
 				maxWidth - labelW - HudLayout.LABEL_GAP);
 		return labelW + HudLayout.LABEL_GAP + TextFit.width(valueFont, value);
 	}
+	    /** player 1 colour in versus mode (the default ship green). */
+    public static final Color VERSUS_P1_COLOR = Color.GREEN;
+    /** WBS 3.10.4: player 2 colour in versus mode; also tints P2's ship. */
+    public static final Color VERSUS_P2_COLOR = new Color(80, 200, 255);
+
+    /**
+     * versus HUD. P1 score and lives on the left, "VS" in the
+     * centre, P2 on the right. A player with no lives shows "OUT".
+     *
+     * @param screen
+     *            Screen to draw on.
+     * @param match
+     *            Current versus match.
+     */
+    public void drawVersusHud(final Screen screen, final VersusMatch match) {
+        HudLayout hud = new HudLayout(screen.getWidth());
+        int col = hud.columnWidth();
+        drawHudBackground(screen);
+
+        drawLabelValue("P1", String.format("%05d", match.getScore(VersusMatch.P1)),
+                VERSUS_P1_COLOR, hud.leftX(), HudLayout.ROW1_BASELINE, col);
+        drawLabelValue("LIVES", livesText(match, VersusMatch.P1), Color.WHITE,
+                hud.leftX(), HudLayout.ROW2_BASELINE, col);
+
+        String p2Score = String.format("%05d", match.getScore(VersusMatch.P2));
+        int w = labelValueWidth("P2", p2Score, col);
+        drawLabelValue("P2", p2Score, VERSUS_P2_COLOR, hud.rightX(w),
+                HudLayout.ROW1_BASELINE, col);
+        String p2Lives = livesText(match, VersusMatch.P2);
+        w = labelValueWidth("LIVES", p2Lives, col);
+        drawLabelValue("LIVES", p2Lives, Color.WHITE, hud.rightX(w),
+                HudLayout.ROW2_BASELINE, col);
+
+        backBufferGraphics.setFont(UiFont.HUD.font());
+        backBufferGraphics.setColor(Color.GRAY);
+        int vsWidth = backBufferGraphics.getFontMetrics().stringWidth("VS");
+        backBufferGraphics.drawString("VS", hud.centreX(vsWidth), HudLayout.ROW1_BASELINE);
+    }
+
+    /**
+     * @param match  current versus match
+     * @param player VersusMatch.P1 or P2
+     * @return lives as text, or "OUT"
+     */
+    private static String livesText(final VersusMatch match, final int player) {
+        return match.isOut(player) ? "OUT" : Integer.toString(match.getLives(player));
+    }
 
 		/** Horizontal space reserved per life icon. */
 	private static final int LIVES_ICON_SPACING = 30;
