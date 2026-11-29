@@ -17,6 +17,10 @@ public class Bullet extends Entity {
 	 * positive is down.
 	 */
 	private int speed;
+	/** owner value for enemy bullets and bullets nobody claimed. */
+	public static final int NO_OWNER = 0;
+	/** who fired this bullet (NO_OWNER, or player 1 / 2 in versus mode). */
+	private int owner = NO_OWNER;
 
 	/**
 	 * Constructor, establishes the bullet's properties.
@@ -71,4 +75,22 @@ public class Bullet extends Entity {
 	public final int getSpeed() {
 		return this.speed;
 	}
+	    /**
+     * sets who fired this bullet, so a kill can be credited.
+     *
+     * @param owner
+     *            NO_OWNER, or the player number (1 or 2).
+     */
+    public final void setOwner(final int owner) {
+        this.owner = owner;
+    }
+
+    /**
+     * who fired this bullet.
+     *
+     * @return NO_OWNER, or the player number (1 or 2).
+     */
+    public final int getOwner() {
+        return this.owner;
+    }
 }

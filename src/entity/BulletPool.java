@@ -48,6 +48,8 @@ public final class BulletPool {
 			bullet = new Bullet(positionX, positionY, speed);
 			bullet.setPositionX(positionX - bullet.getWidth() / 2);
 		}
+		// a reused bullet must not keep its last owner.
+        bullet.setOwner(Bullet.NO_OWNER);
 		return bullet;
 	}
 
