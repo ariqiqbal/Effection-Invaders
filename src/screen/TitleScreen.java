@@ -34,6 +34,8 @@ public class TitleScreen extends Screen {
 	private static Starfield starfield;
 	/** Whether Space or Enter was held during the previous update. */
 	private boolean confirmWasDown;
+	/** Active profile name, shown above the title (WBS 3.9). */
+	private final String playerName;
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -50,6 +52,7 @@ public class TitleScreen extends Screen {
 
 		// Starts where the cursor was when the menu last closed.
 		this.selected = lastSelected;
+		this.playerName = Core.getFileManager().loadPlayerName();
 		this.selectionCooldown = Core.getCooldown(SELECTION_TIME);
 		this.selectionCooldown.reset();
 		this.escapeWasDown = this.inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
@@ -257,6 +260,7 @@ public class TitleScreen extends Screen {
 		drawManager.initDrawing(this);
 
 		drawManager.drawStarfield(this, starfield);
+		drawManager.drawActivePlayer(this, this.playerName);
 		drawManager.drawTitle(this);
 		drawManager.drawMenu(this, this.selected);
 		drawManager.drawKeyHints(this, keyHints());

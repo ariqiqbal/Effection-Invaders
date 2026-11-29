@@ -1450,6 +1450,116 @@ public final class DrawManager {
 	}
 
 	/**
+	 * Draws the profile list (WBS 3.9): one row per profile with the main
+	 * menu highlight bar on the selected row, and the selected profile's
+	 * data under the list. AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen   Screen to draw on.
+	 * @param rows     Row texts, top to bottom.
+	 * @param selected Index of the selected row.
+	 * @param info     Data of the selected profile, or "".
+	 */
+	public void drawProfileList(final Screen screen, final List<String> rows,
+			final int selected, final String info) {
+		FontMetrics fm = backBufferGraphics.getFontMetrics(
+				UiFont.MENU_SELECTED.font());
+		int widest = 0;
+		for (String row : rows)
+			widest = Math.max(widest, fm.stringWidth(row));
+		int startY = screen.getHeight() / 3;
+		for (int i = 0; i < rows.size(); i++) {
+			int y = MenuLayout.baseline(startY, i, fm.getHeight());
+			if (i == selected) {
+				Rectangle bar = MenuLayout.highlight(screen.getWidth(), y,
+						widest, fm.getAscent(), fm.getHeight());
+				backBufferGraphics.setColor(MENU_BAR);
+				backBufferGraphics.fillRect(bar.x, bar.y, bar.width, bar.height);
+				backBufferGraphics.setColor(MENU_BAR_EDGE);
+				backBufferGraphics.drawRect(bar.x, bar.y, bar.width - 1,
+						bar.height - 1);
+			}
+			UiFont role = i == selected ? UiFont.MENU_SELECTED : UiFont.MENU;
+			backBufferGraphics.setFont(role.font());
+			backBufferGraphics.setColor(i == selected ? Color.GREEN : Color.WHITE);
+			int w = backBufferGraphics.getFontMetrics().stringWidth(rows.get(i));
+			backBufferGraphics.drawString(rows.get(i),
+					(screen.getWidth() - w) / 2, y);
+		}
+		backBufferGraphics.setColor(Color.GRAY);
+		drawCenteredRegularString(screen, info, screen.getHeight() * 3 / 4);
+	}
+
+	/**
+	 * Draws the name input for a new or renamed profile (WBS 3.9).
+	 * AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen   Screen to draw on.
+	 * @param title    "NEW PROFILE" or "RENAME <name>".
+	 * @param name     Name typed so far.
+	 * @param cursorOn Whether the blinking text cursor is shown.
+	 * @param error    Red error line, or "".
+	 */
+	public void drawProfileNameInput(final Screen screen, final String title,
+			final String name, final boolean cursorOn, final String error) {
+		int height = screen.getHeight();
+		backBufferGraphics.setColor(Color.WHITE);
+		drawCenteredRegularString(screen, title, height / 2 - 40);
+		backBufferGraphics.setColor(Color.GREEN);
+		drawCenteredBigString(screen, "> " + name + (cursorOn ? "_" : " ")
+				+ " <", height / 2);
+		backBufferGraphics.setColor(Color.GRAY);
+		drawCenteredRegularString(screen, "UP TO 8 LETTERS OR NUMBERS",
+				height / 2 + 40);
+		backBufferGraphics.setColor(Color.RED);
+		drawCenteredRegularString(screen, error, height / 2 + 70);
+	}
+
+	/**
+	 * Draws the question before a profile is deleted (WBS 3.9).
+	 * AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen Screen to draw on.
+	 * @param name   Name of the profile to delete.
+	 */
+	public void drawProfileConfirm(final Screen screen, final String name) {
+		int height = screen.getHeight();
+		backBufferGraphics.setColor(Color.WHITE);
+		drawCenteredBigString(screen, "DELETE " + name + "?", height / 2);
+		backBufferGraphics.setColor(Color.RED);
+		drawCenteredRegularString(screen,
+				"ALL COINS, ITEMS AND STATS ARE LOST", height / 2 + 40);
+	}
+
+	/**
+	 * Draws a short profile message (WBS 3.9): green for a success, red
+	 * for a warning. AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen Screen to draw on.
+	 * @param text   Message.
+	 * @param ok     True for a success.
+	 */
+	public void drawProfileMessage(final Screen screen, final String text,
+			final boolean ok) {
+		backBufferGraphics.setColor(ok ? Color.GREEN : Color.RED);
+		drawCenteredBigString(screen, text, screen.getHeight() / 2);
+	}
+
+	/**
+	 * Draws the active player's name above the main menu title (WBS 3.9).
+	 * AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen Screen to draw on.
+	 * @param name   Active profile name, or null.
+	 */
+	public void drawActivePlayer(final Screen screen, final String name) {
+		if (name == null)
+			return;
+		backBufferGraphics.setColor(Color.GRAY);
+		drawCenteredRegularString(screen, "PLAYER: " + name,
+				screen.getHeight() / 3 - 40);
+	}
+
+	/**
 	 * Draws the message shown after the player confirms their name
 	 * (WBS 3.5.7): "PROFILE SAVED", or a red warning if the save failed.
 	 * AUTHORED BY: VFX TEAM (Effection)

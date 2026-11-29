@@ -268,6 +268,14 @@ public final class Core {
 				returnCode = frame.setScreen(currentScreen);
 				LOGGER.info("Closing tutorial screen.");
 				break;
+			case 10:
+				// Player profiles (WBS 3.9): create, rename, switch, delete.
+				currentScreen = new ProfileScreen(width, height, FPS, false);
+				LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+						+ " player profiles screen at " + FPS + " fps.");
+				returnCode = frame.setScreen(currentScreen);
+				LOGGER.info("Closing player profiles screen.");
+				break;
 			default:
 				// No screen for this code yet - back to the menu instead of
 				// spinning in this loop forever.
