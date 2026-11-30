@@ -1903,6 +1903,24 @@ public final class DrawManager {
 	}
 
 	/**
+	 * Draws the new record line with the active profile name, instead of
+	 * the 3-letter name input (WBS 3.9.4). AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen
+	 *            Screen to draw on.
+	 * @param playerName
+	 *            Active profile name the record is saved under.
+	 */
+	public void drawRecordName(final Screen screen, final String playerName) {
+		backBufferGraphics.setColor(Color.GREEN);
+		drawCenteredRegularString(screen, "New Record!", screen.getHeight()
+				/ 4 + fontRegularMetrics.getHeight() * 10);
+		backBufferGraphics.setColor(Color.WHITE);
+		drawCenteredRegularString(screen, "Saved as " + playerName,
+				screen.getHeight() / 4 + fontRegularMetrics.getHeight() * 12);
+	}
+
+	/**
 	 * Draws basic content of game over screen.
 	 *
 	 * @param screen
@@ -1960,13 +1978,32 @@ public final class DrawManager {
 	 */
 	public void drawHighScores(final Screen screen,
 							   final List<Score> highScores) {
-		backBufferGraphics.setColor(Color.WHITE);
+		drawHighScores(screen, highScores, null);
+	}
+
+	/**
+	 * Draws high scores; the active player's scores are green and marked
+	 * with "<" (WBS 3.9.4). AUTHORED BY: VFX TEAM (Effection)
+	 *
+	 * @param screen
+	 *            Screen to draw on.
+	 * @param highScores
+	 *            List of high scores.
+	 * @param playerName
+	 *            Active profile name, or null for no marks.
+	 */
+	public void drawHighScores(final Screen screen,
+							   final List<Score> highScores,
+							   final String playerName) {
 		int i = 0;
 		String scoreString = "";
 
 		for (Score score : highScores) {
-			scoreString = String.format("%s        %04d", score.getName(),
-					score.getScore());
+			boolean own = score.getName().equalsIgnoreCase(
+					playerName == null ? "" : playerName);
+			backBufferGraphics.setColor(own ? Color.GREEN : Color.WHITE);
+			scoreString = String.format("%s        %04d%s", score.getName(),
+					score.getScore(), own ? "  <" : "");
 			drawCenteredRegularString(screen, scoreString, screen.getHeight()
 					/ 4 + fontRegularMetrics.getHeight() * (i + 1) * 2);
 			i++;
