@@ -2,6 +2,7 @@ package screen;
 
 import java.awt.event.KeyEvent;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -91,10 +92,11 @@ public class ScoreScreen extends Screen {
 
 		try {
 			this.highScores = Core.getFileManager().loadHighScores();
-			if (highScores.size() < MAX_HIGH_SCORE_NUM
-					|| highScores.get(highScores.size() - 1).getScore()
-					< this.score)
-				this.isNewRecord = true;
+			Score candidate = new Score(recordName(this.profileName,
+					this.name), this.score);
+			this.isNewRecord = withRecord(this.highScores, candidate,
+					this.profileName != null, MAX_HIGH_SCORE_NUM)
+					.contains(candidate);
 
 		} catch (IOException e) {
 			logger.warning("Couldn't load high scores!");
@@ -184,14 +186,46 @@ public class ScoreScreen extends Screen {
 	}
 
 	/**
+	 * High score table with a new score added (WBS 3.9.4). With a profile,
+	 * each name keeps one row: a better score replaces the old one, a lower
+	 * score changes nothing. The table stays sorted and at most
+	 * {@code max} rows long.
+	 *
+	 * @param scores
+	 *            Current table. Not changed.
+	 * @param record
+	 *            New score.
+	 * @param onePerName
+	 *            True when the name is a profile name (one row each).
+	 * @param max
+	 *            Most rows in the table.
+	 * @return New table; contains {@code record} only if it made the table.
+	 */
+	static List<Score> withRecord(final List<Score> scores, final Score record,
+			final boolean onePerName, final int max) {
+		List<Score> table = new ArrayList<Score>(scores);
+		if (onePerName) {
+			for (Score old : scores)
+				if (old.getName().equalsIgnoreCase(record.getName())
+						&& old.getScore() >= record.getScore())
+					return table;
+			table.removeIf(old -> old.getName()
+					.equalsIgnoreCase(record.getName()));
+		}
+		table.add(record);
+		Collections.sort(table);
+		while (table.size() > max)
+			table.remove(table.size() - 1);
+		return table;
+	}
+
+	/**
 	 * Saves the score as a high score.
 	 */
 	private void saveScore() {
-		highScores.add(new Score(recordName(this.profileName, this.name),
-				score));
-		Collections.sort(highScores);
-		if (highScores.size() > MAX_HIGH_SCORE_NUM)
-			highScores.remove(highScores.size() - 1);
+		highScores = withRecord(highScores,
+				new Score(recordName(this.profileName, this.name), score),
+				this.profileName != null, MAX_HIGH_SCORE_NUM);
 
 		try {
 			Core.getFileManager().saveHighScores(highScores);
