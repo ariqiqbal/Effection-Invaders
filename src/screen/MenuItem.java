@@ -16,6 +16,8 @@ public enum MenuItem {
 
 	/** Starts the game. */
 	PLAY("Play", 2, true),
+	/** two-player versus mode. */
+    VERSUS("2P Versus", 9, true),
 	/** Practice screen that explains the controls. */
 	TUTORIAL("Tutorial", 8, true),
 	/** Customize screen (ship selection). */
