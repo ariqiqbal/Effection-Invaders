@@ -28,6 +28,8 @@ public enum MenuItem {
 	ACHIEVEMENTS("Achievements", 6, true),
 	/** Shows the high score table. */
 	HIGH_SCORES("High scores", 3, true),
+	/** Player profiles: create, rename, switch, delete (WBS 3.9). */
+	PROFILES("Profiles", 10, true),
 	/** Settings screen. */
 	SETTINGS("Settings", 4, true),
 	/** Closes the game. */
