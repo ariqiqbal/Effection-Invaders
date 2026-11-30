@@ -28,6 +28,8 @@ import screen.ShopScreen;
 import screen.ShipSelectScreen;
 import screen.TitleScreen;
 import screen.TutorialScreen;
+import screen.VersusResultScreen;
+import screen.VersusScreen;
 
 /**
  * Implements core game logic.
@@ -50,6 +52,8 @@ public final class Core {
 	private static final int EXTRA_LIFE_FRECUENCY = 3;
 	/** Total number of levels. */
 	private static final int NUM_LEVELS = 10;
+	/** versus mode uses this level's enemy wave. */
+    private static final int VERSUS_LEVEL = 3;
 	
 	/** Difficulty settings for level 1. */
 	private static final GameSettings SETTINGS_LEVEL_1 =
@@ -276,6 +280,22 @@ public final class Core {
 				returnCode = frame.setScreen(currentScreen);
 				LOGGER.info("Closing player profiles screen.");
 				break;
+			case 9:
+				// two-player versus, one wave, then the results.
+                VersusScreen versus = new VersusScreen(
+                        gameSettings.get(VERSUS_LEVEL - 1), width, height, FPS);
+                LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+                        + " versus screen at " + FPS + " fps.");
+                returnCode = frame.setScreen(versus);
+                LOGGER.info("Closing versus screen.");
+                // results unless the players quit with ESC.
+                if (!versus.wasQuit()) {
+                    currentScreen = new VersusResultScreen(width, height, FPS,
+                            versus.getMatch());
+                    returnCode = frame.setScreen(currentScreen);
+                    LOGGER.info("Closing versus result screen.");
+                }
+                break;
 			default:
 				// No screen for this code yet - back to the menu instead of
 				// spinning in this loop forever.
