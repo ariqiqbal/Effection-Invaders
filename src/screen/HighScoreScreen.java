@@ -20,6 +20,9 @@ public class HighScoreScreen extends Screen {
 	/** List of past high scores. */
 	private List<Score> highScores;
 
+	/** Active profile name; its scores are marked (WBS 3.9.4). */
+	private final String profileName;
+
 	/**
 	 * Constructor, establishes the properties of the screen.
 	 * 
@@ -34,6 +37,7 @@ public class HighScoreScreen extends Screen {
 		super(width, height, fps);
 
 		this.returnCode = 1;
+		this.profileName = Core.getFileManager().loadPlayerName();
 
 		try {
 			this.highScores = Core.getFileManager().loadHighScores();
@@ -74,7 +78,7 @@ public class HighScoreScreen extends Screen {
 		drawManager.initDrawing(this);
 
 		drawManager.drawScreenTitle(this, MenuItem.HIGH_SCORES.getTitle());
-		drawManager.drawHighScores(this, this.highScores);
+		drawManager.drawHighScores(this, this.highScores, this.profileName);
 		drawManager.drawKeyHints(this, "esc back");
 
 		drawManager.completeDrawing(this);

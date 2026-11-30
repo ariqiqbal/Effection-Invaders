@@ -45,6 +45,8 @@ public class ScoreScreen extends Screen {
 	private char[] name;
 	/** Character of players name selected for change. */
 	private int nameCharSelected;
+	/** Active profile name used for a new record, or null (WBS 3.9.4). */
+	private final String profileName;
 	/** Time between changes in user selection. */
 	private Cooldown selectionCooldown;
 	/** Diamonds the player earned and kept this run. */
@@ -83,6 +85,7 @@ public class ScoreScreen extends Screen {
 		this.isNewRecord = false;
 		this.name = "AAA".toCharArray();
 		this.nameCharSelected = 0;
+		this.profileName = Core.getFileManager().loadPlayerName();
 		this.selectionCooldown = Core.getCooldown(SELECTION_TIME);
 		this.selectionCooldown.reset();
 
@@ -133,7 +136,8 @@ public class ScoreScreen extends Screen {
 					saveScore();
 			}
 
-			if (this.isNewRecord && this.selectionCooldown.checkFinished()) {
+			if (this.isNewRecord && this.profileName == null
+					&& this.selectionCooldown.checkFinished()) {
 				if (inputManager.isKeyDown(KeyEvent.VK_RIGHT)) {
 					this.nameCharSelected = this.nameCharSelected == 2 ? 0
 							: this.nameCharSelected + 1;
@@ -164,10 +168,27 @@ public class ScoreScreen extends Screen {
 	}
 
 	/**
+	 * Name saved with a new record (WBS 3.9.4): the active profile name, so
+	 * the player does not type one. Without a profile, the typed letters.
+	 *
+	 * @param profileName
+	 *            Active profile name, or null.
+	 * @param typed
+	 *            Letters typed on this screen.
+	 * @return Name for the high score table.
+	 */
+	static String recordName(final String profileName, final char[] typed) {
+		if (profileName != null && !profileName.isEmpty())
+			return profileName;
+		return new String(typed);
+	}
+
+	/**
 	 * Saves the score as a high score.
 	 */
 	private void saveScore() {
-		highScores.add(new Score(new String(this.name), score));
+		highScores.add(new Score(recordName(this.profileName, this.name),
+				score));
 		Collections.sort(highScores);
 		if (highScores.size() > MAX_HIGH_SCORE_NUM)
 			highScores.remove(highScores.size() - 1);
@@ -193,7 +214,9 @@ public class ScoreScreen extends Screen {
 		drawManager.drawDiamondsKept(this, this.diamondsKept,
 				this.isNewRecord);
 
-		if (this.isNewRecord)
+		if (this.isNewRecord && this.profileName != null)
+			drawManager.drawRecordName(this, this.profileName);
+		else if (this.isNewRecord)
 			drawManager.drawNameInput(this, this.name, this.nameCharSelected);
 		drawManager.completeDrawing(this);
 	}
