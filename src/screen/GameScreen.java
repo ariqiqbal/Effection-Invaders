@@ -466,7 +466,7 @@ public class GameScreen extends Screen {
 		this.items.endLevel(); // Item System (Team CS)
 
 
-		this.score += LIFE_SCORE * (this.lives - 1);
+		this.score += lifeBonus(this.lives);
 		this.logger.info("Screen cleared with a score of " + this.score);
 
 		return this.returnCode;
@@ -917,6 +917,19 @@ public class GameScreen extends Screen {
 			default:
 				break;
 		}
+	}
+
+	/**
+	 * Bonus added when the level ends: {@link #LIFE_SCORE} for each life
+	 * left after the first. A lost run (0 lives) gets no bonus; before this
+	 * fix it got LIFE_SCORE * (0 - 1) = -100.
+	 *
+	 * @param livesLeft
+	 *            Lives when the level ended.
+	 * @return Points to add to the score (never negative).
+	 */
+	static int lifeBonus(final int livesLeft) {
+		return livesLeft > 0 ? LIFE_SCORE * (livesLeft - 1) : 0;
 	}
 
 	/**
