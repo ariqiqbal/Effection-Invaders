@@ -147,6 +147,14 @@ public final class PurchaseManager {
 		return instance;
 	}
 
+	/**
+	 * Forgets the loaded purchases, so the next getInstance() reads the
+	 * active player profile (WBS 3.9).
+	 */
+	public static void reload() {
+		instance = null;
+	}
+
 	// --- Buying ---
 
 	/**

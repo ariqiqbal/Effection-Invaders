@@ -45,6 +45,14 @@ public final class DiamondManager {
 	}
 
 	/**
+	 * Forgets the loaded balance, so the next getInstance() reads the
+	 * active player profile (WBS 3.9).
+	 */
+	public static void reload() {
+		instance = null;
+	}
+
+	/**
 	 * Banks diamonds into the permanent balance, e.g. when the player
 	 * cashes out a run's pending diamonds, and immediately persists the
 	 * new balance. Capped at Integer.MAX_VALUE instead of overflowing.
