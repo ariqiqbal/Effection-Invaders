@@ -1,3 +1,5 @@
+// Hello from Effection Team
+
 package engine.vfx;
 
 import java.awt.AlphaComposite;
